@@ -15,7 +15,7 @@ import java.util.Locale;
 
 public class InterfaceEstoque extends JFrame {
 
-    // Paleta de cores inspirada no seu style.css
+  
     private static final Color COR_HEADER = new Color(15, 23, 42);      // #0f172a
     private static final Color COR_FUNDO = new Color(248, 250, 252);    // #f8fafc
     private static final Color COR_CARD = Color.WHITE;
@@ -25,7 +25,7 @@ public class InterfaceEstoque extends JFrame {
     private static final Color COR_TEXTO_ESCURO = new Color(15, 23, 42);
     private static final Color COR_TEXTO_SUAVE = new Color(100, 116, 139);
 
-    // Base de dados utilizando suas classes reais Produto e Fornecedor
+    // Base de dados utilizando as classes reais Produto e Fornecedor
     private final List<Produto> listaProdutos = new ArrayList<>();
     private final List<Produto> produtosExibidos = new ArrayList<>();
 
@@ -55,7 +55,7 @@ public class InterfaceEstoque extends JFrame {
         atualizarTabelaEMetricas();
     }
 
-    // Carga inicial idêntica ao seu Main.java
+    
     private void carregarDadosIniciais() {
         Fornecedor f1 = new Fornecedor("Distribuidora Silva", "(00) 00000-0000");
 
@@ -429,7 +429,7 @@ public class InterfaceEstoque extends JFrame {
             Produto novoProduto = new Produto(nome, preco, quantidade, fornecedor);
             listaProdutos.add(0, novoProduto);
 
-            // Também chama o método original da sua classe Produto
+           
             novoProduto.exibirInformacoes();
 
             limparFormulario();
@@ -514,7 +514,7 @@ public class InterfaceEstoque extends JFrame {
             });
         }
 
-        // Atualiza métricas globais
+       
         int totalProdutos = listaProdutos.size();
         int totalItens = 0;
         double valorTotal = 0.0;
