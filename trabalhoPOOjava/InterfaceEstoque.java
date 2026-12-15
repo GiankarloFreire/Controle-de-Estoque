@@ -15,25 +15,63 @@ import java.util.Locale;
 
 public class InterfaceEstoque extends JFrame {
 
-  
-    private static final Color COR_HEADER = new Color(15, 23, 42);      // #0f172a
-    private static final Color COR_FUNDO = new Color(248, 250, 252);    // #f8fafc
-    private static final Color COR_CARD = Color.WHITE;
-    private static final Color COR_BORDA = new Color(226, 232, 240);    // #e2e8f0
-    private static final Color COR_PRIMARIA = new Color(37, 99, 235);   // #2563eb
-    private static final Color COR_PERIGO = new Color(220, 38, 38);     // #dc2626
-    private static final Color COR_TEXTO_ESCURO = new Color(15, 23, 42);
-    private static final Color COR_TEXTO_SUAVE = new Color(100, 116, 139);
+    // Estado do Tema (false = Modo Claro, true = Modo Escuro)
+    private boolean modoEscuro = false;
 
-    // Base de dados utilizando as classes reais Produto e Fornecedor
+    // Cores Fixas de Destaque
+    private static final Color COR_PRIMARIA = new Color(37, 99, 235);         // #2563eb
+    private static final Color COR_PRIMARIA_DARK = new Color(96, 165, 250);   // #60a5fa
+    private static final Color COR_PERIGO = new Color(220, 38, 38);           // #dc2626
+
+    // Paleta Modo Claro
+    private static final Color LIGHT_HEADER = new Color(15, 23, 42);          // #0f172a
+    private static final Color LIGHT_FUNDO = new Color(248, 250, 252);        // #f8fafc
+    private static final Color LIGHT_CARD = Color.WHITE;
+    private static final Color LIGHT_BORDA = new Color(226, 232, 240);        // #e2e8f0
+    private static final Color LIGHT_BORDA_INPUT = new Color(203, 213, 225);  // #cbd5e1
+    private static final Color LIGHT_TEXTO_ESCURO = new Color(15, 23, 42);
+    private static final Color LIGHT_TEXTO_MEDIO = new Color(51, 65, 85);
+    private static final Color LIGHT_TEXTO_SUAVE = new Color(100, 116, 139);
+    private static final Color LIGHT_TABELA_HEADER = new Color(248, 250, 252);
+    private static final Color LIGHT_TABELA_GRID = new Color(241, 245, 249);
+
+    // Paleta Modo Escuro
+    private static final Color DARK_HEADER = new Color(2, 6, 23);             // #020617
+    private static final Color DARK_FUNDO = new Color(15, 23, 42);            // #0f172a
+    private static final Color DARK_CARD = new Color(30, 41, 59);             // #1e293b
+    private static final Color DARK_INPUT = new Color(15, 23, 42);            // #0f172a
+    private static final Color DARK_BORDA = new Color(51, 65, 85);            // #334155
+    private static final Color DARK_TEXTO_CLARO = new Color(248, 250, 252);
+    private static final Color DARK_TEXTO_MEDIO = new Color(203, 213, 225);
+    private static final Color DARK_TEXTO_SUAVE = new Color(148, 163, 184);
+    private static final Color DARK_TABELA_HEADER = new Color(15, 23, 42);
+    private static final Color DARK_TABELA_GRID = new Color(51, 65, 85);
+
+    // Base de dados das classes reais Produto e Fornecedor
     private final List<Produto> listaProdutos = new ArrayList<>();
     private final List<Produto> produtosExibidos = new ArrayList<>();
 
-    // Componentes da interface
+    // Referências dos painéis e componentes para troca dinâmica de tema
+    private JPanel headerPanel;
+    private JPanel painelCentral;
+    private JPanel footerPanel;
+    private JScrollPane scrollPrincipal;
+    private JScrollPane scrollTabela;
+    private JButton btnAlternarTema;
+
+    private final List<JPanel> cards = new ArrayList<>();
+    private final List<JLabel> labelsTituloSecao = new ArrayList<>();
+    private final List<JLabel> labelsSubtituloSecao = new ArrayList<>();
+    private final List<JLabel> labelsCampo = new ArrayList<>();
+    private final List<JTextField> camposTexto = new ArrayList<>();
+
+    // Componentes funcionais
     private JLabel lblTotalProdutos;
     private JLabel lblTotalItens;
     private JLabel lblValorTotal;
     private JLabel lblContagemRegistros;
+    private JLabel lblFooterEsq;
+    private JLabel lblFooterDir;
 
     private JTextField txtNomeProduto;
     private JTextField txtPrecoProduto;
@@ -43,6 +81,8 @@ public class InterfaceEstoque extends JFrame {
 
     private JTextField txtBusca;
     private JComboBox<String> cmbFiltroStatus;
+    private JButton btnLimpar;
+    private JButton btnConsole;
     private DefaultTableModel modeloTabela;
     private JTable tabelaProdutos;
 
@@ -52,10 +92,10 @@ public class InterfaceEstoque extends JFrame {
         carregarDadosIniciais();
         configurarJanela();
         inicializarComponentes();
+        aplicarTema();
         atualizarTabelaEMetricas();
     }
 
-    
     private void carregarDadosIniciais() {
         Fornecedor f1 = new Fornecedor("Distribuidora Silva", "(00) 00000-0000");
 
@@ -77,7 +117,6 @@ public class InterfaceEstoque extends JFrame {
         setSize(1120, 760);
         setMinimumSize(new Dimension(960, 680));
         setLocationRelativeTo(null);
-        getContentPane().setBackground(COR_FUNDO);
         setLayout(new BorderLayout());
     }
 
@@ -86,9 +125,8 @@ public class InterfaceEstoque extends JFrame {
         add(criarHeader(), BorderLayout.NORTH);
 
         // 2. Área Central com Scroll
-        JPanel painelCentral = new JPanel();
+        painelCentral = new JPanel();
         painelCentral.setLayout(new BoxLayout(painelCentral, BoxLayout.Y_AXIS));
-        painelCentral.setBackground(COR_FUNDO);
         painelCentral.setBorder(new EmptyBorder(20, 24, 20, 24));
 
         painelCentral.add(criarPainelMetricas());
@@ -97,19 +135,18 @@ public class InterfaceEstoque extends JFrame {
         painelCentral.add(Box.createVerticalStrut(18));
         painelCentral.add(criarPainelTabela());
 
-        JScrollPane scrollPane = new JScrollPane(painelCentral);
-        scrollPane.setBorder(null);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        add(scrollPane, BorderLayout.CENTER);
+        scrollPrincipal = new JScrollPane(painelCentral);
+        scrollPrincipal.setBorder(null);
+        scrollPrincipal.getVerticalScrollBar().setUnitIncrement(16);
+        add(scrollPrincipal, BorderLayout.CENTER);
 
         // 3. Rodapé
         add(criarFooter(), BorderLayout.SOUTH);
     }
 
     private JPanel criarHeader() {
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(COR_HEADER);
-        header.setBorder(new EmptyBorder(18, 28, 18, 28));
+        headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBorder(new EmptyBorder(18, 28, 18, 28));
 
         JPanel esquerda = new JPanel();
         esquerda.setLayout(new BoxLayout(esquerda, BoxLayout.Y_AXIS));
@@ -127,14 +164,27 @@ public class InterfaceEstoque extends JFrame {
         esquerda.add(Box.createVerticalStrut(3));
         esquerda.add(subtitulo);
 
-        JLabel status = new JLabel("● Sistema Operacional (Java Swing)");
+        // Direita: Botão de alternar tema + indicador de status
+        JPanel direita = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
+        direita.setOpaque(false);
+
+        btnAlternarTema = new JButton("Modo Escuro");
+        btnAlternarTema.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnAlternarTema.setFocusPainted(false);
+        btnAlternarTema.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnAlternarTema.addActionListener(e -> alternarTema());
+
+        JLabel status = new JLabel("● Sistema Operacional");
         status.setFont(new Font("SansSerif", Font.BOLD, 12));
         status.setForeground(new Color(52, 211, 153));
 
-        header.add(esquerda, BorderLayout.WEST);
-        header.add(status, BorderLayout.EAST);
+        direita.add(btnAlternarTema);
+        direita.add(status);
 
-        return header;
+        headerPanel.add(esquerda, BorderLayout.WEST);
+        headerPanel.add(direita, BorderLayout.EAST);
+
+        return headerPanel;
     }
 
     private JPanel criarPainelMetricas() {
@@ -146,27 +196,29 @@ public class InterfaceEstoque extends JFrame {
         lblTotalItens = new JLabel("0");
         lblValorTotal = new JLabel("R$ 0,00");
 
-        grid.add(criarCardMetrica("TOTAL DE PRODUTOS", lblTotalProdutos, "Produtos cadastrados no catálogo", COR_TEXTO_ESCURO));
-        grid.add(criarCardMetrica("ITENS EM ESTOQUE", lblTotalItens, "Unidades físicas armazenadas", COR_TEXTO_ESCURO));
-        grid.add(criarCardMetrica("VALOR TOTAL DO ESTOQUE", lblValorTotal, "Patrimônio acumulado em mercadorias", COR_PRIMARIA));
+        grid.add(criarCardMetrica("TOTAL DE PRODUTOS", lblTotalProdutos, "Produtos cadastrados no catálogo", false));
+        grid.add(criarCardMetrica("ITENS EM ESTOQUE", lblTotalItens, "Unidades físicas armazenadas", false));
+        grid.add(criarCardMetrica("VALOR TOTAL DO ESTOQUE", lblValorTotal, "Patrimônio acumulado em mercadorias", true));
 
         return grid;
     }
 
-    private JPanel criarCardMetrica(String titulo, JLabel lblValor, String legenda, Color corValor) {
+    private JPanel criarCardMetrica(String titulo, JLabel lblValor, String legenda, boolean destaque) {
         JPanel card = criarCardBase();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
 
         JLabel lblTitulo = new JLabel(titulo);
         lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 11));
-        lblTitulo.setForeground(COR_TEXTO_SUAVE);
+        labelsSubtituloSecao.add(lblTitulo);
 
         lblValor.setFont(new Font("SansSerif", Font.BOLD, 24));
-        lblValor.setForeground(corValor);
+        if (!destaque) {
+            labelsTituloSecao.add(lblValor);
+        }
 
         JLabel lblLegenda = new JLabel(legenda);
         lblLegenda.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        lblLegenda.setForeground(new Color(148, 163, 184));
+        labelsSubtituloSecao.add(lblLegenda);
 
         card.add(lblTitulo);
         card.add(Box.createVerticalStrut(6));
@@ -182,24 +234,22 @@ public class InterfaceEstoque extends JFrame {
         card.setLayout(new BorderLayout(0, 14));
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 235));
 
-        // Título da seção
         JPanel topo = new JPanel();
         topo.setLayout(new BoxLayout(topo, BoxLayout.Y_AXIS));
         topo.setOpaque(false);
 
         JLabel titulo = new JLabel("Cadastrar Novo Produto");
         titulo.setFont(new Font("SansSerif", Font.BOLD, 16));
-        titulo.setForeground(COR_TEXTO_ESCURO);
+        labelsTituloSecao.add(titulo);
 
         JLabel subtitulo = new JLabel("Informe os dados cadastrais do item e informações do fornecedor");
         subtitulo.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        subtitulo.setForeground(COR_TEXTO_SUAVE);
+        labelsSubtituloSecao.add(subtitulo);
 
         topo.add(titulo);
         topo.add(Box.createVerticalStrut(2));
         topo.add(subtitulo);
 
-        // Campos em Grid
         JPanel campos = new JPanel(new GridLayout(2, 3, 14, 12));
         campos.setOpaque(false);
 
@@ -214,9 +264,8 @@ public class InterfaceEstoque extends JFrame {
         campos.add(criarGrupoCampo("Quantidade em Estoque *", txtQuantidadeProduto));
         campos.add(criarGrupoCampo("Nome do Fornecedor", txtNomeFornecedor));
         campos.add(criarGrupoCampo("Telefone do Fornecedor", txtTelefoneFornecedor));
-        campos.add(new JLabel()); // Espaço reservado no grid
+        campos.add(new JLabel());
 
-        // Botões de ação
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         botoes.setOpaque(false);
 
@@ -224,9 +273,8 @@ public class InterfaceEstoque extends JFrame {
         estilizarBotao(btnCadastrar, COR_PRIMARIA, Color.WHITE);
         btnCadastrar.addActionListener(e -> cadastrarProduto());
 
-        JButton btnLimpar = new JButton("Limpar Formulário");
-        estilizarBotao(btnLimpar, Color.WHITE, COR_TEXTO_ESCURO);
-        btnLimpar.setBorder(new CompoundBorder(new LineBorder(new Color(203, 213, 225)), new EmptyBorder(8, 16, 8, 16)));
+        btnLimpar = new JButton("Limpar Formulário");
+        estilizarBotao(btnLimpar, Color.WHITE, LIGHT_TEXTO_ESCURO);
         btnLimpar.addActionListener(e -> limparFormulario());
 
         botoes.add(btnCadastrar);
@@ -243,7 +291,6 @@ public class InterfaceEstoque extends JFrame {
         JPanel card = criarCardBase();
         card.setLayout(new BorderLayout(0, 14));
 
-        // Cabeçalho da Tabela + Barra de Busca
         JPanel cabecalhoTabela = new JPanel(new BorderLayout(12, 0));
         cabecalhoTabela.setOpaque(false);
 
@@ -253,19 +300,22 @@ public class InterfaceEstoque extends JFrame {
 
         JLabel titulo = new JLabel("Produtos em Estoque");
         titulo.setFont(new Font("SansSerif", Font.BOLD, 16));
-        titulo.setForeground(COR_TEXTO_ESCURO);
+        labelsTituloSecao.add(titulo);
 
         JLabel subtitulo = new JLabel("Acompanhe a disponibilidade, preços e fornecedores");
         subtitulo.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        subtitulo.setForeground(COR_TEXTO_SUAVE);
+        labelsSubtituloSecao.add(subtitulo);
 
         textos.add(titulo);
         textos.add(Box.createVerticalStrut(2));
         textos.add(subtitulo);
 
-        // Filtros
         JPanel barraBusca = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         barraBusca.setOpaque(false);
+
+        JLabel lblBuscar = new JLabel("Buscar:");
+        lblBuscar.setFont(new Font("SansSerif", Font.BOLD, 12));
+        labelsCampo.add(lblBuscar);
 
         txtBusca = criarCampoTexto();
         txtBusca.setPreferredSize(new Dimension(240, 34));
@@ -280,17 +330,15 @@ public class InterfaceEstoque extends JFrame {
                 "Todos os Status", "Em Estoque", "Estoque Baixo", "Esgotado"
         });
         cmbFiltroStatus.setPreferredSize(new Dimension(160, 34));
-        cmbFiltroStatus.setBackground(Color.WHITE);
         cmbFiltroStatus.addActionListener(e -> atualizarTabelaEMetricas());
 
-        barraBusca.add(new JLabel("Buscar:"));
+        barraBusca.add(lblBuscar);
         barraBusca.add(txtBusca);
         barraBusca.add(cmbFiltroStatus);
 
         cabecalhoTabela.add(textos, BorderLayout.WEST);
         cabecalhoTabela.add(barraBusca, BorderLayout.EAST);
 
-        // Modelo da Tabela
         String[] colunas = {"Produto", "Preço Unitário", "Quantidade", "Status", "Fornecedor", "Contato"};
         modeloTabela = new DefaultTableModel(colunas, 0) {
             @Override
@@ -303,16 +351,13 @@ public class InterfaceEstoque extends JFrame {
         tabelaProdutos.setRowHeight(36);
         tabelaProdutos.setFont(new Font("SansSerif", Font.PLAIN, 13));
         tabelaProdutos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelaProdutos.setGridColor(new Color(241, 245, 249));
         tabelaProdutos.setShowVerticalLines(false);
 
         JTableHeader headerTabela = tabelaProdutos.getTableHeader();
         headerTabela.setFont(new Font("SansSerif", Font.BOLD, 12));
-        headerTabela.setBackground(new Color(248, 250, 252));
-        headerTabela.setForeground(COR_TEXTO_SUAVE);
         headerTabela.setPreferredSize(new Dimension(0, 36));
 
-        // Renderizador customizado para Status colorido
+        // Renderizador customizado para Status colorido adaptado aos dois temas
         tabelaProdutos.getColumnModel().getColumn(3).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
@@ -321,35 +366,36 @@ public class InterfaceEstoque extends JFrame {
                 lbl.setFont(new Font("SansSerif", Font.BOLD, 12));
                 String status = value != null ? value.toString() : "";
 
+                if (!isSelected) {
+                    lbl.setBackground(modoEscuro ? DARK_CARD : LIGHT_CARD);
+                }
+
                 if ("Esgotado".equals(status)) {
-                    lbl.setForeground(new Color(153, 27, 27));
+                    lbl.setForeground(modoEscuro ? new Color(248, 113, 113) : new Color(153, 27, 27));
                 } else if ("Estoque Baixo".equals(status)) {
-                    lbl.setForeground(new Color(146, 64, 14));
+                    lbl.setForeground(modoEscuro ? new Color(251, 191, 36) : new Color(146, 64, 14));
                 } else {
-                    lbl.setForeground(new Color(6, 95, 70));
+                    lbl.setForeground(modoEscuro ? new Color(52, 211, 153) : new Color(6, 95, 70));
                 }
                 return lbl;
             }
         });
 
-        JScrollPane scrollTabela = new JScrollPane(tabelaProdutos);
+        scrollTabela = new JScrollPane(tabelaProdutos);
         scrollTabela.setPreferredSize(new Dimension(0, 220));
-        scrollTabela.setBorder(new LineBorder(COR_BORDA));
 
-        // Rodapé da tabela com contagem e botão Excluir
         JPanel rodapeTabela = new JPanel(new BorderLayout());
         rodapeTabela.setOpaque(false);
 
         lblContagemRegistros = new JLabel("Exibindo todos os produtos");
         lblContagemRegistros.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        lblContagemRegistros.setForeground(COR_TEXTO_SUAVE);
+        labelsSubtituloSecao.add(lblContagemRegistros);
 
         JPanel acoesTabela = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         acoesTabela.setOpaque(false);
 
-        JButton btnConsole = new JButton("Imprimir no Console");
-        estilizarBotao(btnConsole, Color.WHITE, COR_TEXTO_ESCURO);
-        btnConsole.setBorder(new CompoundBorder(new LineBorder(new Color(203, 213, 225)), new EmptyBorder(6, 12, 6, 12)));
+        btnConsole = new JButton("Imprimir no Console");
+        estilizarBotao(btnConsole, Color.WHITE, LIGHT_TEXTO_ESCURO);
         btnConsole.addActionListener(e -> imprimirSelecionadoNoConsole());
 
         JButton btnExcluir = new JButton("Excluir Selecionado");
@@ -371,27 +417,142 @@ public class InterfaceEstoque extends JFrame {
     }
 
     private JPanel criarFooter() {
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setBackground(Color.WHITE);
-        footer.setBorder(new CompoundBorder(
-                new LineBorder(COR_BORDA, 1),
-                new EmptyBorder(12, 28, 12, 28)
-        ));
+        footerPanel = new JPanel(new BorderLayout());
 
-        JLabel esq = new JLabel("Controle de Estoque © 2026 • Painel Corporativo");
-        esq.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        esq.setForeground(COR_TEXTO_SUAVE);
+        lblFooterEsq = new JLabel("Controle de Estoque © 2026 • Painel Corporativo");
+        lblFooterEsq.setFont(new Font("SansSerif", Font.PLAIN, 12));
 
-        JLabel dir = new JLabel("Programação Orientada a Objetos");
-        dir.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        dir.setForeground(new Color(148, 163, 184));
+        lblFooterDir = new JLabel("Programação Orientada a Objetos");
+        lblFooterDir.setFont(new Font("SansSerif", Font.PLAIN, 12));
 
-        footer.add(esq, BorderLayout.WEST);
-        footer.add(dir, BorderLayout.EAST);
-        return footer;
+        footerPanel.add(lblFooterEsq, BorderLayout.WEST);
+        footerPanel.add(lblFooterDir, BorderLayout.EAST);
+        return footerPanel;
     }
 
-    // ================= LÓGICA DE NEGÓCIO INTEGRADA =================
+    // ================= ALTERNÂNCIA DE TEMA (CLARO / ESCURO) =================
+
+    private void alternarTema() {
+        modoEscuro = !modoEscuro;
+        aplicarTema();
+    }
+
+    private void aplicarTema() {
+        Color bgHeader = modoEscuro ? DARK_HEADER : LIGHT_HEADER;
+        Color bgFundo = modoEscuro ? DARK_FUNDO : LIGHT_FUNDO;
+        Color bgCard = modoEscuro ? DARK_CARD : LIGHT_CARD;
+        Color bgInput = modoEscuro ? DARK_INPUT : Color.WHITE;
+        Color corBorda = modoEscuro ? DARK_BORDA : LIGHT_BORDA;
+        Color corBordaInput = modoEscuro ? DARK_BORDA : LIGHT_BORDA_INPUT;
+        Color textoPrincipal = modoEscuro ? DARK_TEXTO_CLARO : LIGHT_TEXTO_ESCURO;
+        Color textoMedio = modoEscuro ? DARK_TEXTO_MEDIO : LIGHT_TEXTO_MEDIO;
+        Color textoSuave = modoEscuro ? DARK_TEXTO_SUAVE : LIGHT_TEXTO_SUAVE;
+
+        // Janela e fundos principais
+        getContentPane().setBackground(bgFundo);
+        headerPanel.setBackground(bgHeader);
+        painelCentral.setBackground(bgFundo);
+        scrollPrincipal.getViewport().setBackground(bgFundo);
+
+        // Botão de alternância no cabeçalho
+        if (modoEscuro) {
+            btnAlternarTema.setText("☀ Modo Claro");
+            btnAlternarTema.setBackground(new Color(30, 41, 59));
+            btnAlternarTema.setForeground(new Color(250, 204, 21));
+            btnAlternarTema.setBorder(new CompoundBorder(
+                    new LineBorder(new Color(71, 85, 105), 1, true),
+                    new EmptyBorder(6, 14, 6, 14)
+            ));
+        } else {
+            btnAlternarTema.setText("☾ Modo Escuro");
+            btnAlternarTema.setBackground(new Color(30, 41, 59));
+            btnAlternarTema.setForeground(Color.WHITE);
+            btnAlternarTema.setBorder(new CompoundBorder(
+                    new LineBorder(new Color(51, 65, 85), 1, true),
+                    new EmptyBorder(6, 14, 6, 14)
+            ));
+        }
+
+        // Cartões
+        for (JPanel card : cards) {
+            card.setBackground(bgCard);
+            card.setBorder(new CompoundBorder(
+                    new LineBorder(corBorda, 1, true),
+                    new EmptyBorder(18, 20, 18, 20)
+            ));
+        }
+
+        // Títulos, subtítulos e labels
+        for (JLabel lbl : labelsTituloSecao) {
+            lbl.setForeground(textoPrincipal);
+        }
+        for (JLabel lbl : labelsSubtituloSecao) {
+            lbl.setForeground(textoSuave);
+        }
+        for (JLabel lbl : labelsCampo) {
+            lbl.setForeground(textoMedio);
+        }
+
+        // Destaque do valor total
+        lblValorTotal.setForeground(modoEscuro ? COR_PRIMARIA_DARK : COR_PRIMARIA);
+
+        // Campos de texto
+        for (JTextField campo : camposTexto) {
+            campo.setBackground(bgInput);
+            campo.setForeground(textoPrincipal);
+            campo.setCaretColor(textoPrincipal);
+            campo.setBorder(new CompoundBorder(
+                    new LineBorder(corBordaInput, 1, true),
+                    new EmptyBorder(6, 10, 6, 10)
+            ));
+        }
+
+        
+        cmbFiltroStatus.setBackground(bgInput);
+        cmbFiltroStatus.setForeground(textoPrincipal);
+
+        // Botões secundários
+        btnLimpar.setBackground(bgInput);
+        btnLimpar.setForeground(textoPrincipal);
+        btnLimpar.setBorder(new CompoundBorder(
+                new LineBorder(corBordaInput, 1, true),
+                new EmptyBorder(8, 16, 8, 16)
+        ));
+
+        btnConsole.setBackground(bgInput);
+        btnConsole.setForeground(textoPrincipal);
+        btnConsole.setBorder(new CompoundBorder(
+                new LineBorder(corBordaInput, 1, true),
+                new EmptyBorder(6, 12, 6, 12)
+        ));
+
+        // Tabela
+        tabelaProdutos.setBackground(bgCard);
+        tabelaProdutos.setForeground(textoPrincipal);
+        tabelaProdutos.setGridColor(modoEscuro ? DARK_TABELA_GRID : LIGHT_TABELA_GRID);
+        tabelaProdutos.setSelectionBackground(modoEscuro ? new Color(30, 58, 138) : new Color(219, 234, 254));
+        tabelaProdutos.setSelectionForeground(modoEscuro ? Color.WHITE : LIGHT_TEXTO_ESCURO);
+
+        JTableHeader headerTabela = tabelaProdutos.getTableHeader();
+        headerTabela.setBackground(modoEscuro ? DARK_TABELA_HEADER : LIGHT_TABELA_HEADER);
+        headerTabela.setForeground(textoSuave);
+
+        scrollTabela.getViewport().setBackground(bgCard);
+        scrollTabela.setBorder(new LineBorder(corBorda));
+
+        // Rodapé
+        footerPanel.setBackground(bgCard);
+        footerPanel.setBorder(new CompoundBorder(
+                new LineBorder(corBorda, 1),
+                new EmptyBorder(12, 28, 12, 28)
+        ));
+        lblFooterEsq.setForeground(textoSuave);
+        lblFooterDir.setForeground(textoSuave);
+
+        repaint();
+    }
+
+    //  LÓGICA DE NEGÓCIO
 
     private void cadastrarProduto() {
         String nome = txtNomeProduto.getText().trim();
@@ -429,7 +590,6 @@ public class InterfaceEstoque extends JFrame {
             Produto novoProduto = new Produto(nome, preco, quantidade, fornecedor);
             listaProdutos.add(0, novoProduto);
 
-           
             novoProduto.exibirInformacoes();
 
             limparFormulario();
@@ -514,7 +674,6 @@ public class InterfaceEstoque extends JFrame {
             });
         }
 
-       
         int totalProdutos = listaProdutos.size();
         int totalItens = 0;
         double valorTotal = 0.0;
@@ -552,15 +711,11 @@ public class InterfaceEstoque extends JFrame {
         txtNomeProduto.requestFocus();
     }
 
-    // ================= MÉTODOS AUXILIARES DE ESTILO =================
+    //  MÉTODOS AUXILIARES DE ESTILO
 
     private JPanel criarCardBase() {
         JPanel card = new JPanel();
-        card.setBackground(COR_CARD);
-        card.setBorder(new CompoundBorder(
-                new LineBorder(COR_BORDA, 1, true),
-                new EmptyBorder(18, 20, 18, 20)
-        ));
+        cards.add(card);
         return card;
     }
 
@@ -570,7 +725,7 @@ public class InterfaceEstoque extends JFrame {
 
         JLabel lbl = new JLabel(rotulo);
         lbl.setFont(new Font("SansSerif", Font.BOLD, 12));
-        lbl.setForeground(new Color(51, 65, 85));
+        labelsCampo.add(lbl);
 
         grupo.add(lbl, BorderLayout.NORTH);
         grupo.add(campo, BorderLayout.CENTER);
@@ -580,10 +735,7 @@ public class InterfaceEstoque extends JFrame {
     private JTextField criarCampoTexto() {
         JTextField campo = new JTextField();
         campo.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        campo.setBorder(new CompoundBorder(
-                new LineBorder(new Color(203, 213, 225), 1, true),
-                new EmptyBorder(6, 10, 6, 10)
-        ));
+        camposTexto.add(campo);
         return campo;
     }
 
@@ -598,7 +750,7 @@ public class InterfaceEstoque extends JFrame {
 
     public static void main(String[] args) {
         try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception ignored) {
         }
 
